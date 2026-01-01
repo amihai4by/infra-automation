@@ -1,0 +1,35 @@
+#!/bin/bash
+
+# Installing opsview requirements
+sudo apt-get -y -q install libgetopt-mixed-perl libmcrypt4;
+
+# Download the agent
+wget https://s3.amazonaws.com/opsview-agents/opsview-agent[version].deb;
+
+# Install the agent
+sudo dpkg -i opsview.deb;
+sudo service opsview-agent start;
+
+# Opsview API
+HOSTGROUP="Linux"
+HOSTTEMPLATE="Linux Instance"
+
+USERNAME="user"
+PASSWORD="password"
+HOST="https://monitoring-server.organization.com"
+NAME=$(curl -ss http://169.254.169.254/latest/meta-data/public-hostname)
+
+# Get public IP address for use in monitoring
+IP=$(curl -ss http://169.254.169.254/latest/meta-data/public-ipv4)
+
+# Get the instance ID
+INSTANCE_ID=$(curl -ss http://169.254.169.254/latest/meta-data/instance-id)
+
+# Login to the Opsview API and receive a token
+TOKEN=$(curl -k -ss --data "username=$USERNAME&password=$PASSWORD" $HOST/rest/login | sed -e 's/^.*"token":"\([^"]*\)".*$/\1/')
+
+# Add host to the host lists via CURL
+curl -k -ss -X PUT -H "X-Opsview-Username: $USERNAME" -H "X-Opsview-Token: $TOKEN" -H "Content-Type: application/json" -d '{"name": "'"$NAME"'","ip": "'$IP'","hostgroup": {"name": "'"$HOSTGROUP"'",},"hosttemplates": [{"name":"'"$HOSTTEMPLATE"'"}], "icon": {"name": "SYMBOL - Network Cloud"}, "hostattributes": [{"name":"AWS_INSTANCE","value":"'"$NAME"'"}, {"name":"AWS_INSTANCE_ID","value":"'"$INSTANCE_ID"'"}]}' $HOST/rest/config/host/
+
+# Reload the engine
+curl -k -X POST -H "X-Opsview-Username: $USERNAME" -H "X-Opsview-Token: $TOKEN" -H "Content-Type: application/json" $HOST/rest/reload

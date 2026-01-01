@@ -1,0 +1,21 @@
+# Local config / secrets
+.env
+*.env
+config/*.local
+
+# Logs and reports
+*.log
+reports/
+
+# Temp files
+*.tmp
+*.swp
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Docker
+elk/esdata/
